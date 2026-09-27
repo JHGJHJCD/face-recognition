@@ -36,7 +36,7 @@ const PAGES = [
   ["live", "זיהוי חי", "מי נמצא עכשיו מול המצלמה", "זיהוי"],
   ["people", "אנשים", "האנשים שהתוכנה מכירה, והלא-מוכרים שנקלטו"],
   ["photos", "מיון תמונות", "סריקת תיקיות תמונות ומציאת כל התמונות של כל אדם"],
-  ["video", "בדיקת סרטון", "מי מופיע, ואיפה יש נשים או ילדות — מקובץ או מקישור יוטיוב"],
+  ["video", "בדיקת סרטון", "מי מופיע, ואיפה יש נשים או ילדות, מקובץ או מקישור יוטיוב"],
   ["attendance", "יומן נוכחות", "הגעות, עזיבות, איחורים ונעדרים", "מעקב"],
   ["assistant", "עוזר AI", "שאל בעברית חופשית על כל מה שהתוכנה רואה ורושמת"],
   ["data", "נתונים ועדכונים", "גיבוי, שחזור, ניקוי, ייצוא ועדכון התוכנה", "מערכת"],
@@ -86,7 +86,7 @@ function askPerson(title, p = {}) {
   return modal(`<h3>${esc(title)}</h3>
     <div class="two"><label class="field">שם פרטי<input type="text" id="m-first" value="${esc(p.first)}"></label>
     <label class="field">שם משפחה<input type="text" id="m-last" value="${esc(p.last)}"></label></div>
-    <label class="field">תאריך לידה (לא חובה — אם יוזן, הגיל יחושב ממנו במקום הערכה)<input type="date" id="m-birth" max="${today()}" value="${esc(p.birth)}"></label>
+    <label class="field">תאריך לידה (לא חובה; אם יוזן, הגיל יחושב ממנו במקום הערכה)<input type="date" id="m-birth" max="${today()}" value="${esc(p.birth)}"></label>
     <label class="field">הערות (לא חובה)<input type="text" id="m-notes" value="${esc(p.notes)}" placeholder="תפקיד, טלפון, כל דבר שעוזר"></label>
     <div class="err" id="m-err"></div>
     <div class="actions"><button class="btn primary" data-ok>אישור</button><button class="btn" data-cancel>ביטול</button></div>`,
@@ -269,7 +269,7 @@ RENDER.people = async () => {
     <div class="card"><h3>לא מוכרים שנקלטו במצלמה</h3><p class="hint" style="margin-bottom:10px">בחר תמונה ותן לה שם, והאדם יזוהה מעכשיו.</p>
       <div class="scroll"><div class="thumbs" id="u-grid"></div></div><div id="u-note"></div>
       <div class="row" style="margin-top:12px"><button class="btn primary small" id="u-name">תן שם</button><button class="btn small" id="u-del">מחק</button><button class="btn small danger" id="u-clear">מחק הכל</button></div></div></div>`;
-  $("#u-name").onclick = async () => { if (!S.selUnknown) return toast("בחר קודם תמונה"); const p = await askPerson("מי זה?"); if (p && await act("unknown/name", { id: S.selUnknown, ...p }, "נרשם — מעכשיו יזוהה")) S.selUnknown = null; };
+  $("#u-name").onclick = async () => { if (!S.selUnknown) return toast("בחר קודם תמונה"); const p = await askPerson("מי זה?"); if (p && await act("unknown/name", { id: S.selUnknown, ...p }, "נרשם. מעכשיו יזוהה")) S.selUnknown = null; };
   $("#u-del").onclick = () => S.selUnknown && act("unknown/delete", { id: S.selUnknown });
   $("#u-clear").onclick = async () => { if (await confirmBox("למחוק את כל הלא-מוכרים שנקלטו?")) act("unknown/clear"); };
   await Promise.all([loadPeople(), loadUnknown()]);
@@ -317,7 +317,7 @@ RENDER.photos = async () => {
   $("#page").innerHTML = `<div class="split" style="grid-template-columns:300px 1fr">
     <div class="card"><h3>מי מופיע בתמונות</h3><div class="scroll"><div class="list" id="ph-people"></div></div></div>
     <div class="card"><div id="ph-progress" hidden style="margin-bottom:12px"><div class="bar"><i id="ph-bar"></i></div><p class="hint" id="ph-file" style="margin-top:6px"></p></div>
-      <div class="row" style="margin-bottom:12px"><b id="ph-title" style="font-size:15px;font-weight:600"></b><span class="muted" id="ph-stats"></span><span class="grow"></span>
+      <div class="row" style="margin-bottom:12px"><b id="ph-title" style="font-size:18px;font-weight:600"></b><span class="muted" id="ph-stats"></span><span class="grow"></span>
       <button class="btn small primary" id="ph-name" hidden>תן שם לקבוצה</button><button class="btn small" id="ph-copy" hidden>${icon("copy")}העתק את התמונות לתיקייה</button></div>
       <div class="scroll"><div class="photo-grid" id="ph-grid"></div></div><p class="hint" style="margin-top:8px">לחיצה כפולה פותחת את התמונה המלאה.</p></div></div>`;
   $("#ph-name").onclick = async () => { const p = await askPerson("מי זה?"); if (p && await act("photos/name_cluster", { idx: S.photoSel.id, ...p }, "נרשם")) S.photoSel = null; };
@@ -345,7 +345,7 @@ async function loadPhotos() {
   if (!sel) { $("#ph-title").textContent = ""; $("#ph-grid").innerHTML = empty("people", "בחר אדם מהרשימה", "כל התמונות שבהן הוא מופיע יוצגו כאן.", 'style="grid-column:1/-1"'); return; }
   const items = await api(`photos/list?kind=${sel.kind}&id=${sel.id}`).catch(() => []);
   const name = sel.kind === "p" ? (o.people.find(p => p.id === sel.id)?.name || "") : `אדם לא רשום #${sel.id + 1}`;
-  $("#ph-title").textContent = `${name} — ${items.length} תמונות`;
+  $("#ph-title").textContent = `${name}: ${items.length} תמונות`;
   $("#ph-grid").innerHTML = items.map((it, i) => `<div class="thumb" data-i="${i}"><img loading="lazy" src="${it.img}?v=${S.rev.photos}"><span>${esc(it.name)}</span></div>`).join("");
   $$("#ph-grid .thumb").forEach(el => el.ondblclick = () => act("photos/open", { path: items[+el.dataset.i].path }));
 }
@@ -429,7 +429,7 @@ async function loadAttendance() {
     $("#a-body").innerHTML = rows.map(x => `<tr data-id="${x.id}"><td><b>${esc(x.name)}</b></td><td>${esc(x.date.split("-").reverse().join("/"))}</td><td>${esc(x.t_in)}</td><td>${esc(x.t_out)}</td><td class="muted">${esc(x.dur)}</td>
       <td style="white-space:nowrap"><button class="ghost small" data-edit="${x.id}">${icon("edit")}</button> <button class="ghost small" data-del="${x.id}">${icon("trash")}</button></td></tr>`).join("")
       || `<tr><td colspan="6">${empty("attendance", "אין רשומות בטווח הזה", "נסה טווח תאריכים רחב יותר.")}</td></tr>`;
-    $$("#a-body [data-edit]").forEach(b => b.onclick = async () => { const x = rows.find(r => r.id === +b.dataset.edit); const v = await askRecord(`עריכת רשומה — ${x.name}`, x); if (v) act("attendance/update", { id: x.id, ...v }, "עודכן"); });
+    $$("#a-body [data-edit]").forEach(b => b.onclick = async () => { const x = rows.find(r => r.id === +b.dataset.edit); const v = await askRecord(`עריכת רשומה: ${x.name}`, x); if (v) act("attendance/update", { id: x.id, ...v }, "עודכן"); });
     $$("#a-body [data-del]").forEach(b => b.onclick = async () => { if (await confirmBox("למחוק את הרשומה?")) act("attendance/delete", { ids: [+b.dataset.del] }); });
     return;
   }
@@ -443,7 +443,7 @@ const QUICK = ["סכם לי את היום", "מי נעדר היום?", "מה ק�
 RENDER.assistant = () => {
   $("#page").innerHTML = `<div class="chat"><div class="msgs" id="msgs"></div>
     <div class="quick">${QUICK.map(q => `<button>${q}</button>`).join("")}</div>
-    <div class="ask"><input type="text" id="ask" placeholder="שאל כל שאלה בעברית — על הנוכחות, על האנשים, על מה שהמצלמה רואה…"><button class="btn primary" id="ask-btn">${icon("send")}שלח</button></div>
+    <div class="ask"><input type="text" id="ask" placeholder="שאל כל שאלה בעברית: על הנוכחות, על האנשים, על מה שהמצלמה רואה…"><button class="btn primary" id="ask-btn">${icon("send")}שלח</button></div>
     <p class="hint" style="text-align:center">השאלות, נתוני היומן ותמונת המצלמה (כשהיא פועלת) נשלחים ל-Gemini של גוגל.</p></div>`;
   $$(".quick button").forEach(b => b.onclick = () => ask(b.textContent));
   $("#ask-btn").onclick = () => ask($("#ask").value);
@@ -497,7 +497,7 @@ RENDER.settings = () => {
     <div class="card ai-card"><h3>${icon("assistant")} בינה מלאכותית (Gemini)</h3>
       ${sw("ai_enabled", "הפעל AI", "זה החלק היחיד ששולח תמונות מהמצלמה ונתוני יומן לענן של גוגל. כבוי = הכול מקומי.")}
       ${num("ai_interval", "תיאור אוטומטי של המצלמה כל כמה שניות", "", 10, 600)}
-      <div class="opt"><div><b>מפתחות API</b><small id="keys-n">${S.boot.info.keys} מפתחות פעילים — מתחלפים לבד כשנגמרת מכסה</small></div><button class="btn small" id="keys-btn">${icon("key")}ערוך</button></div></div>
+      <div class="opt"><div><b>מפתחות API</b><small id="keys-n">${S.boot.info.keys} מפתחות פעילים, מתחלפים לבד כשנגמרת מכסה</small></div><button class="btn small" id="keys-btn">${icon("key")}ערוך</button></div></div>
     </div>`;
   const save = async obj => { const r = await act("settings", obj); if (r) { S.settings = r.settings; S.boot.info = r.info; setChips(); } };
   $$("[data-k]").forEach(el => el.onchange = () => save({ [el.dataset.k]: el.type === "checkbox" ? el.checked : el.value }));
@@ -505,7 +505,7 @@ RENDER.settings = () => {
   $("#thr").onchange = e => save({ threshold: e.target.value / 100 });
   $("#keys-btn").onclick = async () => {
     const cur = await api("keys").catch(() => ({ keys: "" }));
-    const v = await modal(`<h3>מפתחות Gemini</h3><p class="hint">מפתח API אחד בכל שורה (מ-Google AI Studio, חינם). אפשר כמה — התוכנה מתחלפת ביניהם.</p>
+    const v = await modal(`<h3>מפתחות Gemini</h3><p class="hint">מפתח API אחד בכל שורה (מ-Google AI Studio, חינם). אפשר כמה, התוכנה מתחלפת ביניהם.</p>
       <textarea id="m-keys">${esc(cur.keys)}</textarea><div class="actions"><button class="btn primary" data-ok>שמור</button><button class="btn" data-cancel>ביטול</button></div>`,
       (o, close) => { $("[data-ok]", o).onclick = () => close($("#m-keys", o).value); });
     if (v != null) { const r = await act("keys", { keys: v }, "המפתחות נשמרו"); if (r) { S.boot.info = r.info; setChips(); RENDER.settings(); } }
@@ -518,7 +518,7 @@ RENDER.data = async () => {
   $("#page").innerHTML = `<div class="settings" id="data-grid"></div>`;
   const st = await api("stats").catch(() => null); if (!st || S.page !== "data") return;
   const u = S.poll?.update || { version: S.boot.version };
-  const since = st.first_attendance ? new Date(st.first_attendance * 1000).toLocaleDateString("he-IL") : "—";
+  const since = st.first_attendance ? new Date(st.first_attendance * 1000).toLocaleDateString("he-IL") : "אין";
   $("#data-grid").innerHTML = `
     <div class="card" id="upd-card"></div>
     <div class="card"><h3>${icon("data")} מה יש במאגר</h3>
@@ -531,7 +531,7 @@ RENDER.data = async () => {
         <div class="kpi"><b>${MB(st.db_bytes)}</b><small>גודל מסד הנתונים</small></div></div>
       <p class="path">${esc(st.data_dir)}</p></div>
     <div class="card"><h3>גיבוי ושחזור</h3>
-      <p class="hint" style="margin-bottom:12px">הגיבוי כולל את כל האנשים, הנוכחות, אינדקס התמונות, הלא-מוכרים, ההגדרות והמפתחות — קובץ ZIP אחד שאפשר להעביר למחשב אחר.</p>
+      <p class="hint" style="margin-bottom:12px">הגיבוי כולל את כל האנשים, הנוכחות, אינדקס התמונות, הלא-מוכרים, ההגדרות והמפתחות, קובץ ZIP אחד שאפשר להעביר למחשב אחר.</p>
       <div class="row"><button class="btn primary" id="bk">${icon("download")}גבה עכשיו</button><button class="btn" id="rs">${icon("upload")}שחזר מגיבוי…</button></div>
       <p class="hint" style="margin-top:10px">לפני שחזור נשמר עותק ביטחון של המצב הנוכחי בתיקיית הנתונים.</p></div>
     <div class="card"><h3>ניקוי</h3>
@@ -554,7 +554,7 @@ RENDER.data = async () => {
   $$("[data-forget]").forEach(b => b.onclick = async () => { if (await confirmBox("לשכוח את התיקייה הזו מהאינדקס?", "שכח")) { await act("photos/forget", { folder: b.dataset.forget }, r => `הוסרו ${r.removed} תמונות מהאינדקס`); RENDER.data(); } });
   $("#c-att").onclick = async () => { if (await confirmBox("למחוק את כל יומן הנוכחות? אי אפשר לבטל.")) { await act("clear", { kind: "attendance" }, "נמחק"); RENDER.data(); } };
   $("#c-unk").onclick = async () => { if (await confirmBox("למחוק את כל הלא-מוכרים?")) { await act("clear", { kind: "unknown" }, "נמחק"); RENDER.data(); } };
-  $("#c-all").onclick = async () => { if (await confirmBox("איפוס מלא — כל האנשים והנתונים יימחקו. בטוח?", "אפס הכל") && await confirmBox("בטוח-בטוח? זו הפעם האחרונה לשאול.", "כן, אפס")) { await act("clear", { kind: "all" }, "המאגר אופס"); RENDER.data(); } };
+  $("#c-all").onclick = async () => { if (await confirmBox("איפוס מלא: כל האנשים והנתונים יימחקו. בטוח?", "אפס הכל") && await confirmBox("בטוח-בטוח? זו הפעם האחרונה לשאול.", "כן, אפס")) { await act("clear", { kind: "all" }, "המאגר אופס"); RENDER.data(); } };
 };
 function drawUpdate() {
   const c = $("#upd-card"); if (!c) return;
@@ -562,10 +562,10 @@ function drawUpdate() {
   const av = u.available;
   c.innerHTML = `<h3>עדכון תוכנה <small>גרסה ${esc(u.version)}${u.frozen ? "" : " · מריץ מהקוד"}</small></h3>
     ${av ? `<div class="note good" style="margin:0 0 12px"><b>גרסה ${esc(av.version)} זמינה</b><br><span class="muted" style="white-space:pre-line">${esc(av.notes.slice(0, 600))}</span></div>` : `<p class="hint" style="margin-bottom:12px">${u.checked ? "אתה בגרסה העדכנית ביותר." : "עדיין לא נבדק."}</p>`}
-    ${u.downloading >= 0 ? `<div class="bar" style="margin-bottom:8px"><i style="width:${u.downloading}%"></i></div><p class="muted">מוריד… ${u.downloading}% — התוכנה תיסגר ותיפתח מחדש לבד.</p>` :
+    ${u.downloading >= 0 ? `<div class="bar" style="margin-bottom:8px"><i style="width:${u.downloading}%"></i></div><p class="muted">מוריד… ${u.downloading}%. התוכנה תיסגר ותיפתח מחדש לבד.</p>` :
       `<div class="row">${av ? `<button class="btn primary" id="upd-go">${icon("download")}עדכן עכשיו</button>` : ""}<button class="btn" id="upd-chk">בדוק עכשיו</button></div>`}
     ${u.error ? `<p style="color:var(--bad);font-size:13px;margin-top:8px">${esc(u.error)}</p>` : ""}
-    <p class="hint" style="margin-top:10px">התוכנה בודקת לבד כל חצי שעה. ${av && !u.frozen ? "מריצים מהקוד — כאן מעדכנים עם git pull." : ""}</p>`;
+    <p class="hint" style="margin-top:10px">התוכנה בודקת לבד כל חצי שעה. ${av && !u.frozen ? "מריצים מהקוד: כאן מעדכנים עם git pull." : ""}</p>`;
   $("#upd-chk") && ($("#upd-chk").onclick = async () => { $("#upd-chk").disabled = true; const r = await act("update/check"); if (r && !r.available) toast("אין עדכון חדש", "ok"); });
   $("#upd-go") && ($("#upd-go").onclick = () => act("update/install"));
 }
@@ -603,7 +603,7 @@ function setTheme(t) {
 }
 
 (async function boot() {
-  let t = "dark"; try { t = localStorage.getItem("theme") || "dark"; } catch { }
+  let t = "light"; try { t = localStorage.getItem("theme") || "light"; } catch { }
   setTheme(t); $("#theme-btn").onclick = () => setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
   while (true) {
     const b = await fetch("api/boot").then(r => r.json()).catch(() => null);

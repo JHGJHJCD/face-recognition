@@ -2,7 +2,7 @@
 
   main.py                 הפעלה רגילה
   main.py --classic       הממשק הישן (PyQt רגיל) — גיבוי
-  main.py --shot <תיקייה>  בדיקה: מצלם כל מסך ל-PNG ויוצא   ·   --camera מפעיל מצלמה אוטומטית
+  main.py --shot <תיקייה>  בדיקה: מצלם כל מסך ל-PNG ויוצא   ·   --camera מפעיל מצלמה אוטומטית   ·   --dark מצלם במצב לילה
 """
 import os
 import sys
@@ -106,6 +106,8 @@ def main():
                 return
             if "--camera" in sys.argv:
                 backend._camera_on()
+            if "--dark" in sys.argv:  # צילום במצב לילה (ברירת המחדל מ-2.1 = יום)
+                js("setTheme('dark')")
             QTimer.singleShot(2500, shoot)
 
         wait_ready()

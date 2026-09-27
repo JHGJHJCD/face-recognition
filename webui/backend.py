@@ -152,7 +152,7 @@ class Backend(QObject):
 
     def need_engine(self):
         if self.engine is None:
-            raise ApiError(self.load_error or "מנועי הזיהוי עדיין נטענים — עוד כמה שניות")
+            raise ApiError(self.load_error or "מנועי הזיהוי עדיין נטענים, עוד כמה שניות")
         return self.engine
 
     def info(self):
@@ -203,7 +203,7 @@ class Backend(QObject):
         w.frame_ready.connect(self._on_frame, Qt.ConnectionType.DirectConnection)   # רץ בחוט המצלמה — רק שומר הפניה
         w.unknown_alert.connect(self._on_unknown)
         w.person_seen.connect(self._on_seen)
-        w.learned.connect(lambda n: self.add_event("learned", f"{n} — למדתי מראה חדש"))
+        w.learned.connect(lambda n: self.add_event("learned", f"{n}: למדתי מראה חדש"))
         w.enroll_progress.connect(self._on_enroll_progress)
         w.enroll_done.connect(self._on_enroll_done)
         w.ai_note.connect(self._on_ai)
@@ -501,7 +501,7 @@ class Backend(QObject):
         self._close_player()
         if youtube and blocked:
             w = YouTubeWorker(self.engine, self.db, self.settings, path, self._gemini(), None,
-                              ["נטפרי חוסם את הסרטון הזה במחשב — זיהוי אנשים לא אפשרי; בוצעה רק בדיקת Gemini מהקישור (בצד של גוגל)."])
+                              ["נטפרי חוסם את הסרטון הזה במחשב, זיהוי אנשים לא אפשרי; בוצעה רק בדיקת Gemini מהקישור (בצד של גוגל)."])
         elif youtube:
             # הנגן (חלון Qt, חוט ראשי) מזרים פריימים לתור; החוט מנתח. בלי הורדה — עובד גם בנטפרי.
             from webui.ytplayer import YouTubePlayer
@@ -640,7 +640,7 @@ class Backend(QObject):
         if not info:
             raise ApiError("אין עדכון זמין")
         if not updater.current_exe():
-            raise ApiError("עדכון אוטומטי זמין רק בגרסת התוכנה (EXE). כאן מריצים מהקוד — משכו מגיטהאב.")
+            raise ApiError("עדכון אוטומטי זמין רק בגרסת התוכנה (EXE). כאן מריצים מהקוד, משכו מגיטהאב.")
         if self.update["downloading"] >= 0:
             return {"downloading": True}
         self.update["downloading"] = 0
