@@ -13,7 +13,7 @@ if sys.stderr is None:      # pythonw — אין קונסולה
     sys.stdout = sys.stderr = open(os.devnull, "w")
 
 from PyQt6.QtCore import Qt, QUrl  # noqa: E402
-from PyQt6.QtGui import QColor  # noqa: E402
+from PyQt6.QtGui import QColor, QIcon  # noqa: E402
 from PyQt6.QtWebEngineWidgets import QWebEngineView  # noqa: E402
 from PyQt6.QtWidgets import QApplication, QMainWindow  # noqa: E402
 
@@ -25,6 +25,9 @@ class Window(QMainWindow):
         super().__init__()
         self.app = app
         self.setWindowTitle("אלבום לכל ילד")
+        icon = os.path.join(ROOT, "sorter", "icon.ico")
+        if os.path.exists(icon):
+            self.setWindowIcon(QIcon(icon))
         self.resize(1180, 820)
         self.view = QWebEngineView()
         self.view.page().setBackgroundColor(QColor("#F4ECDD"))
