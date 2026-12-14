@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>סידור תמונות לפי ילדים · דגם לחיץ</title>
+<style>
+@font-face{font-family:Assistant;src:url(../../webui/static/fonts/assistant-hebrew.woff2) format("woff2");font-weight:200 800;unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Assistant;src:url(../../webui/static/fonts/assistant-latin.woff2) format("woff2");font-weight:200 800}
+:root{--navy:#003E80;--navy-d:#002F63;--tint:#E8F0F9;--bg:#F5F6F8;--card:#fff;--line:#D5D9E0;--text:#1A1F27;--mute:#5B6472;--ok:#1E6B3A;--warn:#8A5A00;--warn-bg:#FFF4DC}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:Assistant,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-size:17px;line-height:1.5;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 32px;display:flex;align-items:center;gap:24px}
+.brand{font-weight:800;font-size:20px;color:var(--navy);white-space:nowrap}
+.demo{font-size:13px;color:var(--warn);background:var(--warn-bg);padding:2px 10px;border-radius:8px}
+ol.steps{list-style:none;display:flex;gap:6px;margin:0 auto 0 0;padding:0;flex-wrap:wrap}
+ol.steps li{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);padding:4px 10px;border-radius:8px}
+ol.steps li b{width:24px;height:24px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;font-size:13px;background:#fff}
+ol.steps li.on{color:var(--navy);font-weight:700;background:var(--tint)}
+ol.steps li.on b{background:var(--navy);color:#fff;border-color:var(--navy)}
+ol.steps li.done b{background:var(--tint);color:var(--navy);border-color:var(--tint)}
+main{flex:1;overflow:auto;padding:36px 24px}
+section{max-width:860px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:36px 40px}
+h1{font-size:30px;margin:0 0 6px;font-weight:800}
+p.lead{color:var(--mute);margin:0 0 28px;font-size:18px}
+.btn{font:inherit;font-weight:700;border-radius:8px;padding:11px 22px;border:1px solid var(--line);background:#fff;color:var(--text);cursor:pointer}
+.btn:hover{border-color:var(--navy)}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.primary:hover{background:var(--navy-d)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,input:focus-visible{outline:3px solid #7FB0EA;outline-offset:2px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.foot{margin-top:32px;display:flex;justify-content:space-between;gap:12px}
+.drop{border:2px dashed var(--line);border-radius:8px;padding:44px 20px;text-align:center;background:var(--bg);transition:.15s}
+.drop.over,.drop.has{border-color:var(--navy);background:var(--tint)}
+.drop strong{display:block;font-size:22px;margin-bottom:6px}
+.drop span{color:var(--mute);display:block;margin-bottom:16px}
+.field{margin-top:22px}
+.field label{display:block;font-weight:700;margin-bottom:6px}
+.path{display:flex;gap:10px}
+.path div{flex:1;border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:var(--bg);direction:ltr;text-align:right;color:var(--mute);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:14px}
+.check input{width:20px;height:20px;margin-top:3px;accent-color:var(--navy)}
+.check small{display:block;color:var(--mute);font-size:15px}
+.safe{margin-top:22px;padding:12px 16px;border-radius:8px;background:var(--tint);color:var(--navy);font-weight:600}
+.bar{height:14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--navy);transition:width .2s linear}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center}
+.stat b{display:block;font-size:28px;font-weight:800;color:var(--navy)}
+.stat span{color:var(--mute);font-size:15px}
+.faces{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:8px 0 6px}
+.face{aspect-ratio:1;border-radius:8px;display:grid;place-items:end center;overflow:hidden}
+.face svg{width:78%;display:block}
+.count{color:var(--mute);font-size:15px;margin-bottom:20px}
+input[type=text]{font:inherit;font-size:20px;padding:11px 14px;border:1px solid var(--line);border-radius:8px;width:300px;max-width:100%}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center;color:var(--mute);font-size:15px}
+.chip{font:inherit;font-size:15px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 12px;cursor:pointer}
+.chip:hover{border-color:var(--navy);color:var(--navy)}
+.progress-note{font-size:15px;color:var(--mute);margin-bottom:14px;font-weight:600}
+.pair{display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:center;margin:10px 0 26px}
+.pair .side{border:1px solid var(--line);border-radius:8px;padding:16px;text-align:center}
+.pair .side .faces{grid-template-columns:repeat(3,1fr)}
+.pair .side b{font-size:20px}
+.pair .q{font-size:15px;color:var(--mute);text-align:center}
+table{width:100%;border-collapse:collapse}
+td,th{padding:11px 8px;border-bottom:1px solid var(--line);text-align:right}
+th{font-size:15px;color:var(--mute);font-weight:600}
+td.n{font-variant-numeric:tabular-nums}
+td .dot{display:inline-block;width:14px;height:14px;border-radius:4px;margin-inline-end:10px;vertical-align:-1px}
+tr.sub td{color:var(--mute)}
+.space{margin-top:22px;padding:16px;border-radius:8px;border:1px solid var(--line)}
+.space.warn{background:var(--warn-bg);border-color:#E5C777;color:var(--warn)}
+.tree{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin-top:18px;line-height:1.9}
+.tree div{padding-inline-start:26px}
+.tree .f{font-weight:700}
+.tree small{color:var(--mute);font-weight:400}
+.okmark{width:56px;height:56px;border-radius:8px;background:#E3F3E8;color:var(--ok);display:grid;place-items:center;font-size:32px;font-weight:800;margin-bottom:16px}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.faces{grid-template-columns:repeat(4,1fr)}.pair{grid-template-columns:1fr}section{padding:24px 20px}header{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">סידור תמונות לפי ילדים</div>
+  <span class="demo">דגם להמחשה · המספרים מומצאים</span>
+  <ol class="steps" id="steps"></ol>
+</header>
+<main>
+
+<section id="s1">
+  <h1>איפה התמונות שלכם?</h1>
+  <p class="lead">גררו לכאן תיקייה עם תמונות וסרטונים, ואנחנו נסדר אותה לפי הילדים.</p>
+  <div class="drop" id="drop">
+    <strong id="dropTitle">גררו תיקייה לכאן</strong>
+    <span id="dropSub">או בחרו אותה מהמחשב</span>
+    <button class="btn" id="pick">בחירת תיקייה</button>
+  </div>
+  <div class="field">
+    <label>איפה ליצור את התיקייה המסודרת?</label>
+    <div class="path"><div id="dest">עוד לא נבחרה תיקייה</div><button class="btn" id="pickDest" disabled>שינוי</button></div>
+  </div>
+  <label class="check"><input type="checkbox" id="optRest" checked><span>לשמור גם את שאר התמונות<small>תמונות בלי ילדים שסימנתם יאספו לתיקייה אחת, כדי ששום דבר לא ילך לאיבוד.</small></span></label>
+  <label class="check"><input type="checkbox" id="optDup" checked><span>להפריד כפולות ומטושטשות<small>הן יאספו לתיקייה נפרדת ולא יעמיסו על תיקיות הילדים. שום דבר לא נמחק.</small></span></label>
+  <div class="safe">התמונות המקוריות נשארות בדיוק כמו שהן. הכול קורה במחשב הזה בלבד.</div>
+  <div class="foot"><span></span><button class="btn primary" id="go1" disabled>התחילו לסרוק</button></div>
+</section>
+
+<section id="s2" hidden>
+  <h1>סורקים את התמונות</h1>
+  <p class="lead" id="scanLead">זה לוקח כמה דקות. אפשר להשאיר את החלון פתוח ולחזור אחר כך.</p>
+  <div class="bar"><i id="scanBar"></i></div>
+  <div class="stats">
+    <div class="stat"><b id="stPhotos">0</b><span>תמונות נסרקו</span></div>
+    <div class="stat"><b id="stVideos">0</b><span>סרטונים נסרקו</span></div>
+    <div class="stat"><b id="stFaces">0</b><span>פנים נמצאו</span></div>
+    <div class="stat"><b id="stPeople">0</b><span>אנשים שונים</span></div>
+  </div>
+  <div class="foot"><button class="btn" data-go="1">חזרה</button><button class="btn primary" id="go2" disabled>המשך</button></div>
+</section>
+
+<section id="s3" hidden>
+  <div class="progress-note" id="whoNote"></div>
+  <h1>מי זה?</h1>
+  <p class="lead">כתבו שם רק לילדים שרוצים להם תיקייה. את כל השאר מדלגים.</p>
+  <div class="faces" id="whoFaces"></div>
+  <div class="count" id="whoCount"></div>
+  <div class="row">
+    <input type="text" id="whoName" placeholder="שם הילד" autocomplete="off">
+    <button class="btn primary" id="whoSave">שמירה והבא</button>
+    <button class="btn" id="whoSkip">לא צריך תיקייה</button>
+  </div>
+  <div class="chips" id="whoChips"></div>
+  <div class="foot"><button class="btn" id="whoBack">הקודם</button><span></span></div>
+</section>
+
+<section id="s4" hidden>
+  <div class="progress-note" id="mergeNote"></div>
+  <h1>זה אותו ילד?</h1>
+  <p class="lead">ילדים משתנים עם השנים. מצאנו פנים שנראות לנו כמו ילד שכבר סימנתם, בגיל אחר.</p>
+  <div class="pair">
+    <div class="side"><div class="faces" id="mergeA"></div><b id="mergeAName"></b><div class="count" id="mergeACount"></div></div>
+    <div class="q">אותו ילד?</div>
+    <div class="side"><div class="faces" id="mergeB"></div><b>בלי שם</b><div class="count" id="mergeBCount"></div></div>
+  </div>
+  <div class="row">
+    <button class="btn primary" id="mergeYes">כן, לאחד</button>
+    <button class="btn" id="mergeNo">לא, ילד אחר</button>
+    <button class="btn" id="mergeDunno">לא בטוח, לדלג</button>
+  </div>
+</section>
+
+<section id="s5" hidden>
+  <h1>בדיקה אחרונה</h1>
+  <p class="lead">כך תיראה התיקייה המסודרת. עוד לא הועתק שום דבר.</p>
+  <table><thead><tr><th>תיקייה</th><th>תמונות</th><th>סרטונים</th></tr></thead><tbody id="sumBody"></tbody></table>
+  <div class="space" id="spaceBox"></div>
+  <label class="check"><input type="checkbox" id="optSlim"><span>מצב חסכוני במקום<small>תמונה או סרטון שמופיעים אצל כמה ילדים נשמרים פעם אחת, ואצל שאר הילדים מופיע קיצור דרך.</small></span></label>
+  <div class="foot"><button class="btn" id="back5">חזרה לשמות</button><button class="btn primary" id="go5">צרו את התיקייה המסודרת</button></div>
+</section>
+
+<section id="s6" hidden>
+  <div id="making">
+    <h1>מעתיקים לתיקייה החדשה</h1>
+    <p class="lead" id="makeLead">מעתיקים...</p>
+    <div class="bar"><i id="makeBar"></i></div>
+  </div>
+  <div id="doneBox" hidden>
+    <div class="okmark">✓</div>
+    <h1>התמונות מסודרות</h1>
+    <p class="lead" id="doneLead"></p>
+    <div class="tree" id="tree"></div>
+    <div class="foot"><button class="btn" id="again">סידור תיקייה נוספת</button><button class="btn primary" id="openDir">פתיחת התיקייה</button></div>
+  </div>
+</section>
+
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const STEPS=["בחירת תיקייה","סריקה","מי זה?","אותו ילד?","בדיקה","מוכן"];
+const SRC="C:\\Users\\משפחה\\Pictures\\כל התמונות";
+// קבוצות פנים שהסריקה "מצאה" (נתוני הדגמה)
+const CLUSTERS=[
+ {c:"#C9DCF2",photos:812,videos:31,kid:true},
+ {c:"#F2D9C9",photos:640,videos:22,kid:true},
+ {c:"#D3EBD6",photos:455,videos:18,kid:true},
+ {c:"#E7D6F0",photos:298,videos:9,kid:true},
+ {c:"#F3E9BE",photos:164,videos:4,kid:false},
+ {c:"#D9DEE5",photos:71,videos:2,kid:false}];
+const MERGES=[{into:0,c:"#B5CDEA",photos:143,videos:5},{into:2,c:"#BFDFC4",photos:88,videos:1}];
+const TOTAL={photos:3482,videos:96,faces:5210,dup:212,blur:147};
+let st={names:[],i:0,m:0,merged:[]};
+
+function faceSvg(c){return `<div class="face" style="background:${c}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="15" r="8" fill="#fff" opacity=".85"/><path d="M4 40c0-10 7-16 16-16s16 6 16 16z" fill="#fff" opacity=".85"/></svg></div>`}
+function faces(el,c,n){el.innerHTML=Array(n).fill(faceSvg(c)).join("")}
+function show(n){
+  for(let k=1;k<=6;k++)$("s"+k).hidden=k!==n;
+  $("steps").innerHTML=STEPS.map((t,k)=>`<li class="${k+1===n?"on":k+1<n?"done":""}"><b>${k+1}</b>${t}</li>`).join("");
+  document.querySelector("main").scrollTop=0;
+}
+const fmt=n=>n.toLocaleString("he-IL");
+
+// שלב 1
+function chooseFolder(){
+  $("drop").classList.add("has");
+  $("dropTitle").textContent="כל התמונות";
+  $("dropSub").textContent=`${fmt(TOTAL.photos)} תמונות ו-${TOTAL.videos} סרטונים · 41 ג'יגה`;
+  $("pick").textContent="בחירת תיקייה אחרת";
+  $("dest").textContent=SRC+" - מסודר";
+  $("pickDest").disabled=false;$("go1").disabled=false;
+}
+$("pick").onclick=chooseFolder;
+const d=$("drop");
+d.ondragover=e=>{e.preventDefault();d.classList.add("over")};
+d.ondragleave=()=>d.classList.remove("over");
+d.ondrop=e=>{e.preventDefault();d.classList.remove("over");chooseFolder()};
+$("pickDest").onclick=()=>{$("dest").textContent="D:\\גיבוי\\תמונות מסודרות"};
+$("go1").onclick=startScan;
+
+// שלב 2
+let timer;
+function startScan(){
+  show(2);clearInterval(timer);let p=0;$("go2").disabled=true;
+  $("scanLead").textContent="זה לוקח כמה דקות. אפשר להשאיר את החלון פתוח ולחזור אחר כך.";
+  timer=setInterval(()=>{
+    p=Math.min(100,p+2.5);const r=p/100;
+    $("scanBar").style.width=p+"%";
+    $("stPhotos").textContent=fmt(Math.round(TOTAL.photos*r));
+    $("stVideos").textContent=Math.round(TOTAL.videos*r);
+    $("stFaces").textContent=fmt(Math.round(TOTAL.faces*r));
+    $("stPeople").textContent=Math.round((CLUSTERS.length+MERGES.length)*Math.sqrt(r));
+    if(p>=100){clearInterval(timer);$("go2").disabled=false;
+      $("scanLead").textContent="הסריקה הסתיימה. עכשיו רק צריך לספר לנו מי זה מי.";$("go2").focus()}
+  },90);
+}
+$("go2").onclick=()=>{st={names:[],i:0,m:0,merged:[]};showWho()};
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{clearInterval(timer);show(+b.dataset.go)});
+
+// שלב 3
+function showWho(){
+  if(st.i>=CLUSTERS.length)return startMerge();
+  show(3);const c=CLUSTERS[st.i];
+  $("whoNote").textContent=`קבוצה ${st.i+1} מתוך ${CLUSTERS.length}`;
+  faces($("whoFaces"),c.c,12);
+  $("whoCount").textContent=`מופיע ב-${fmt(c.photos)} תמונות וב-${c.videos} סרטונים`;
+  $("whoName").value=st.names[st.i]||"";
+  const used=[...new Set(st.names.filter((n,k)=>n&&k!==st.i))];
+  $("whoChips").innerHTML=used.length?"זה ילד שכבר סימנתם? "+used.map(n=>`<button class="chip">${n}</button>`).join(""):"";
+  $("whoChips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{$("whoName").value=b.textContent;saveWho()});
+  $("whoBack").disabled=st.i===0;
+  $("whoName").focus();
+}
+function saveWho(){
+  const v=$("whoName").value.trim();
+  if(!v){$("whoName").focus();$("whoName").placeholder="כתבו שם, או לחצו 'לא צריך תיקייה'";return}
+  st.names[st.i]=v;st.i++;showWho();
+}
+$("whoSave").onclick=saveWho;
+$("whoName").onkeydown=e=>{if(e.key==="Enter")saveWho()};
+$("whoSkip").onclick=()=>{st.names[st.i]="";st.i++;showWho()};
+$("whoBack").onclick=()=>{st.i--;showWho()};
+
+// שלב 4
+function startMerge(){st.m=0;st.merged=[];showMerge()}
+function showMerge(){
+  while(st.m<MERGES.length&&!st.names[MERGES[st.m].into])st.m++;
+  if(st.m>=MERGES.length)return showSummary();
+  show(4);const m=MERGES[st.m],c=CLUSTERS[m.into];
+  $("mergeNote").textContent=`הצעה ${st.m+1} מתוך ${MERGES.length}`;
+  faces($("mergeA"),c.c,6);faces($("mergeB"),m.c,6);
+  $("mergeAName").textContent=st.names[m.into];
+  $("mergeACount").textContent=`${fmt(c.photos)} תמונות`;
+  $("mergeBCount").textContent=`${fmt(m.photos)} תמונות, נראה צעיר יותר`;
+}
+$("mergeYes").onclick=()=>{st.merged.push(st.m);st.m++;showMerge()};
+$("mergeNo").onclick=$("mergeDunno").onclick=()=>{st.m++;showMerge()};
+
+// שלב 5
+function kids(){
+  const map=new Map();
+  CLUSTERS.forEach((c,k)=>{const n=st.names[k];if(!n)return;
+    const o=map.get(n)||{name:n,c:c.c,photos:0,videos:0};o.photos+=c.photos;o.videos+=c.videos;map.set(n,o)});
+  st.merged.forEach(k=>{const m=MERGES[k],o=map.get(st.names[m.into]);if(o){o.photos+=m.photos;o.videos+=m.videos}});
+  return [...map.values()];
+}
+function showSummary(){
+  show(5);const ks=kids();
+  const inKids=ks.reduce((a,k)=>a+k.photos,0),vKids=ks.reduce((a,k)=>a+k.videos,0);
+  const shared=Math.round(inKids*.22);
+  let rows=ks.map(k=>`<tr><td><span class="dot" style="background:${k.c}"></span><b>${k.name}</b></td><td class="n">${fmt(k.photos)}</td><td class="n">${k.videos}</td></tr>`).join("");
+  if(!ks.length)rows=`<tr class="sub"><td colspan="3">לא סימנתם אף ילד. חזרו לשמות כדי לתת לפחות שם אחד.</td></tr>`;
+  if($("optRest").checked)rows+=`<tr class="sub"><td>שאר התמונות</td><td class="n">${fmt(Math.max(0,TOTAL.photos-(inKids-shared)-TOTAL.dup-TOTAL.blur))}</td><td class="n">${Math.max(0,TOTAL.videos-Math.round(vKids*.7))}</td></tr>`;
+  if($("optDup").checked)rows+=`<tr class="sub"><td>כפולות ומטושטשות</td><td class="n">${TOTAL.dup+TOTAL.blur}</td><td class="n">0</td></tr>`;
+  $("sumBody").innerHTML=rows;
+  const slim=$("optSlim").checked;
+  let gb=ks.length?18:0;if($("optRest").checked)gb+=21;if($("optDup").checked)gb+=2;
+  if(!slim&&ks.length)gb+=13;
+  const free=60,box=$("spaceBox");
+  box.className="space"+(gb>free*.8?" warn":"");
+  box.innerHTML=`<b>התיקייה החדשה תתפוס בערך ${gb} ג'יגה.</b> פנויים בכונן ${free} ג'יגה.`+
+    (slim?"":` ${fmt(shared)} תמונות מופיעות אצל יותר מילד אחד ומועתקות לכל אחד מהם.`)+
+    (gb>free*.8?" זה קרוב לגבול. מצב חסכוני יפנה מקום.":"");
+  $("go5").disabled=!ks.length;
+}
+$("optSlim").onchange=showSummary;
+$("back5").onclick=()=>{st.i=0;showWho()};
+$("go5").onclick=make;
+
+// שלב 6
+function make(){
+  show(6);$("making").hidden=false;$("doneBox").hidden=true;
+  const ks=kids();let p=0;clearInterval(timer);
+  timer=setInterval(()=>{p=Math.min(100,p+4);$("makeBar").style.width=p+"%";
+    const k=ks[Math.min(ks.length-1,Math.floor(p/100*ks.length))];
+    $("makeLead").textContent=`מעתיקים את התמונות של ${k.name}...`;
+    if(p>=100){clearInterval(timer);done(ks)}},90);
+}
+function done(ks){
+  $("making").hidden=true;$("doneBox").hidden=false;
+  const tot=ks.reduce((a,k)=>a+k.photos,0);
+  $("doneLead").textContent=`${fmt(tot)} תמונות סודרו ל-${ks.length} תיקיות. התמונות המקוריות לא השתנו.`;
+  $("tree").innerHTML=`<span class="f">כל התמונות - מסודר</span>`+
+    ks.map(k=>`<div class="f">${k.name} <small>${fmt(k.photos)} תמונות, ${k.videos} סרטונים</small></div>`).join("")+
+    ($("optRest").checked?`<div>שאר התמונות</div>`:"")+
+    ($("optDup").checked?`<div>כפולות ומטושטשות <small>${TOTAL.dup} כפולות, ${TOTAL.blur} מטושטשות</small></div>`:"")+
+    `<div>סיכום.txt</div>`;
+}
+$("again").onclick=()=>location.reload();
+$("openDir").onclick=()=>{$("openDir").textContent="בתוכנה האמיתית התיקייה תיפתח כאן"};
+
+show(1);
+</script>
+</body>
+</html>

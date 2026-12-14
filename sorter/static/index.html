@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>אלבום לכל ילד</title>
+<style>
+@font-face{font-family:Assistant;src:url(fonts/assistant-hebrew.woff2) format("woff2");font-weight:200 800;unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Assistant;src:url(fonts/assistant-latin.woff2) format("woff2");font-weight:200 800}
+:root{--paper:#F4ECDD;--ink:#2A2630;--mute:#6E6658;--wood:#D6B58A;--wood-d:#A9845A;--accent:#2F4A7A;--accent-d:#223A63;--mark:#F2C65A;--line:#DCCFB8;--rx:0deg;--ry:0deg}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:Assistant,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink);font-size:17px;line-height:1.45;display:flex;flex-direction:column;overflow:hidden}
+[hidden]{display:none!important}
+header{padding:12px 28px;display:flex;align-items:center;gap:18px}
+.brand{font-weight:800;font-size:21px}
+.brand i{font-style:normal;background:var(--mark);padding:0 6px;border-radius:3px}
+.demo{font-size:13px;color:var(--mute)}
+#where{margin-inline-start:auto;font-size:14px;color:var(--mute);font-weight:600}
+#dots{display:flex;gap:6px}
+#dots b{width:22px;height:5px;border-radius:3px;background:var(--line);transition:.3s}
+#dots b.on{background:var(--accent)}
+main{flex:1;position:relative;perspective:1100px;perspective-origin:50% 30%;overflow:hidden;min-height:0}
+.tilt{transform-style:preserve-3d;transform:rotateX(var(--rx)) rotateY(var(--ry));transition:transform .25s ease-out}
+/* השולחן */
+#table{position:absolute;left:50%;top:50%;width:780px;height:460px;margin:-190px -390px;transform-style:preserve-3d;transform:rotateX(calc(60deg + var(--rx))) rotateZ(var(--ry));transition:transform .25s ease-out,opacity .4s;pointer-events:none}
+#table .top{position:absolute;inset:0;background:var(--wood);border-radius:14px;box-shadow:0 0 0 2px var(--wood-d) inset}
+#table .edge{position:absolute;left:0;right:0;bottom:-1px;height:22px;background:var(--wood-d);border-radius:0 0 14px 14px;transform-origin:bottom;transform:rotateX(-90deg)}
+#table .shadow{position:absolute;inset:30px -10px -40px;background:#0002;filter:blur(26px);transform:translateZ(-60px)}
+.lay{position:absolute;left:50%;top:50%;width:86px;margin:-52px -43px;transform:translate3d(var(--x),var(--y),calc(var(--k)*1.5px + 2px)) rotateZ(var(--r));transition:transform .9s cubic-bezier(.3,1.3,.5,1)}
+#table.neat .lay{--x:0px!important;--y:0px!important;--r:calc(var(--k)*3deg - 15deg)!important}
+/* תמונה מודפסת */
+.print{background:#fff;padding:6px 6px 20px;border-radius:2px;box-shadow:0 2px 5px #0003}
+.print .ph{aspect-ratio:1;display:grid;place-items:end center;overflow:hidden}
+.print svg{width:76%;display:block}
+.print small{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:12px;color:var(--mute);font-weight:700}
+section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:6px 24px 14px;z-index:2;overflow:auto}
+h1{font-size:34px;font-weight:800;margin:0;text-align:center;line-height:1.15}
+p.lead{color:var(--mute);margin:6px 0 0;font-size:18px;text-align:center;max-width:620px}
+.stage{flex:1;min-height:210px;width:100%;position:relative;transform-style:preserve-3d}
+.controls{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;background:#FFFDF8;border:1px solid var(--line);border-radius:12px;padding:12px 16px;box-shadow:0 6px 18px #0001}
+.btn{font:inherit;font-weight:700;border-radius:10px;padding:10px 20px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 4px 0 var(--line)}
+.btn:active{transform:translateY(1px);box-shadow:none}
+.btn.primary{background:var(--accent);border-color:var(--accent-d);color:#fff;box-shadow:0 3px 0 var(--accent-d)}
+.btn.primary:hover{box-shadow:0 5px 0 var(--accent-d)}
+.btn.quiet{border-color:transparent;background:none;color:var(--mute)}
+.btn:disabled{opacity:.4;pointer-events:none}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+input[type=text]{font:inherit;font-size:21px;font-weight:700;padding:9px 14px;border:2px solid var(--ink);border-radius:10px;width:230px;background:#fff}
+.note{font-size:15px;color:var(--mute);text-align:center;margin-top:8px;min-height:22px}
+.chip{font:inherit;font-size:15px;font-weight:700;border:1px dashed var(--mute);background:none;border-radius:8px;padding:2px 10px;cursor:pointer;margin:0 3px}
+.chip:hover{background:var(--mark);border-style:solid}
+/* מניפת תמונות מרחפת */
+#fan,#mergePair{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.float{animation:float 4s ease-in-out infinite;transform-style:preserve-3d}
+@keyframes float{50%{transform:translateY(-10px) rotateX(3deg)}}
+#fan .print{position:absolute;width:128px;margin:-80px -64px;transform:translateX(var(--fx)) translateZ(var(--fz)) rotateZ(var(--fr)) rotateY(var(--fy));transition:transform .25s;box-shadow:0 14px 22px #0003}
+#fan .print:hover{transform:translateX(var(--fx)) translateZ(90px) rotateZ(0deg) scale(1.12);z-index:9}
+/* טבעת הסריקה */
+#ring{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotateY(-360deg)}}
+#ring .print{position:absolute;width:104px;margin:-66px -52px;transform:rotateY(var(--a)) translateZ(250px);backface-visibility:hidden}
+.bar{width:min(520px,90%);height:12px;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s linear}
+/* דו-קרב גילים */
+#mergePair .print{position:absolute;width:140px;margin:-88px -70px;box-shadow:0 14px 22px #0003}
+#mergePair .a{transform:translateX(120px) rotateY(-22deg) rotateZ(3deg)}
+#mergePair .b{transform:translateX(-120px) rotateY(22deg) rotateZ(-3deg)}
+#mergePair .arrow{position:absolute;width:80px;margin:-14px -40px;text-align:center;font-weight:800;color:var(--accent);font-size:22px}
+/* מדף ואלבומים */
+#shelfWrap{height:176px;perspective:900px;perspective-origin:50% 0;position:relative;flex:none}
+.shelf{position:absolute;left:8%;right:8%;bottom:26px;height:14px;background:var(--wood-d);border-radius:3px;box-shadow:0 14px 16px #0002}
+.shelf::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px;background:var(--wood);border-radius:3px 3px 0 0}
+.books{position:absolute;left:8%;right:8%;bottom:48px;display:flex;gap:34px;justify-content:center;align-items:flex-end;transform-style:preserve-3d;padding:0 20px}
+.empty{color:var(--mute);font-size:15px;align-self:center;padding-bottom:30px}
+.album{--w:84px;--h:108px;--d:22px;width:var(--w);height:var(--h);position:relative;transform-style:preserve-3d;transform:rotateY(-30deg);transition:transform .45s cubic-bezier(.3,1.4,.5,1);cursor:default;flex:none}
+.album.big{--w:126px;--h:162px;--d:30px}
+.album:hover{transform:rotateY(-8deg) translateZ(30px)}
+.album>*{position:absolute;backface-visibility:hidden}
+.album .front,.album .inner,.album .back{inset:0;border-radius:3px 6px 6px 3px}
+.album .front{background:var(--c);transform:translateZ(calc(var(--d)/2));transform-origin:right center;transition:transform .6s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;box-shadow:inset -8px 0 0 #0002,inset 0 0 0 2px #fff3;backface-visibility:visible}
+.album .front b{background:#fff;color:var(--ink);padding:1px 8px;border-radius:2px;font-size:15px;max-width:90%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.album.big .front b{font-size:20px}
+.album .front span{font-size:12px;opacity:.9}
+.album .front .mini{width:42%;aspect-ratio:1;background:#fff;padding:3px;border-radius:1px;transform:rotate(-4deg)}
+.album .front .mini div{height:100%;background:var(--t)}
+.album .inner{background:#FBF7EE;transform:translateZ(calc(var(--d)/2 - 1px));display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:10px;align-content:center}
+.album .inner div{aspect-ratio:1;background:var(--t);border:3px solid #fff;box-shadow:0 1px 2px #0003}
+.album .back{background:var(--c);transform:rotateY(180deg) translateZ(calc(var(--d)/2))}
+.album .spine{width:var(--d);height:100%;left:calc(50% - var(--d)/2);background:var(--c);filter:brightness(.78);transform:rotateY(90deg) translateZ(calc(var(--w)/2))}
+.album .pages{width:var(--d);height:100%;left:calc(50% - var(--d)/2);background:repeating-linear-gradient(90deg,#fff 0 2px,#E6DDCB 2px 3px);transform:rotateY(-90deg) translateZ(calc(var(--w)/2))}
+.album .topf{width:100%;height:var(--d);top:calc(50% - var(--d)/2);background:#EFE7D6;transform:rotateX(90deg) translateZ(calc(var(--h)/2))}
+.album.open .front,.album.big:hover .front{transform:translateZ(calc(var(--d)/2)) rotateY(115deg)}
+.album.drop{animation:drop .7s cubic-bezier(.3,1.5,.5,1)}
+@keyframes drop{from{transform:translateY(-240px) rotateY(200deg) rotateZ(20deg);opacity:0}}
+/* סיכום */
+.sheet{background:#FFFDF8;border:1px solid var(--line);border-radius:12px;padding:16px 22px;width:min(640px,100%);margin-top:14px;box-shadow:0 6px 18px #0001}
+table{width:100%;border-collapse:collapse}
+td,th{padding:7px 6px;border-bottom:1px dashed var(--line);text-align:right}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td .dot{display:inline-block;width:13px;height:13px;border-radius:3px;margin-inline-end:9px;vertical-align:-1px}
+tr.sub td{color:var(--mute)}
+.space{margin-top:12px;font-size:16px}
+.space.warn{background:#FCEFC8;padding:8px 12px;border-radius:8px}
+.check{display:flex;gap:9px;align-items:flex-start;margin-top:10px;font-size:16px}
+.check input{width:19px;height:19px;margin-top:3px;accent-color:var(--accent)}
+.check small{display:block;color:var(--mute);font-size:14px}
+#finalBooks{position:relative;display:flex;gap:46px;justify-content:center;align-items:flex-end;transform-style:preserve-3d;padding-top:30px}
+#finalShelf{position:relative;width:min(760px,96%);margin-top:18px;perspective:1000px;perspective-origin:50% 20%}
+#finalShelf .shelf{position:relative;left:0;right:0;bottom:0;margin-top:10px}
+@media(max-width:760px){#table{scale:.58}.album.big{--w:88px;--h:114px;--d:22px}.album.big .front b{font-size:15px}#finalBooks{gap:24px}.books{gap:16px}.album{--w:66px;--h:86px}h1{font-size:26px}#fan,#mergePair,#ring{scale:.7}input[type=text]{width:170px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.print .ph{background:#E9E0CF}
+.print .ph img,.album .mini img,.album .inner img{width:100%;height:100%;object-fit:cover;display:block}
+.album .mini div,.album .inner div{overflow:hidden}
+.destline{font-size:15px;color:var(--mute);text-align:center;margin-top:8px}
+.destline bdi{direction:ltr;unicode-bidi:isolate;font-weight:600;color:var(--ink)}
+.link{font:inherit;background:none;border:none;color:var(--accent);text-decoration:underline;cursor:pointer;padding:0 4px}
+.err{color:#9B2C1F;font-weight:700}
+.space.bad{background:#F8D9D3;padding:8px 12px;border-radius:8px;color:#7A1F14}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">אלבום <i>לכל ילד</i></div>
+  <span id="where"></span><div id="dots"></div>
+</header>
+<main id="main">
+  <div id="table"><div class="shadow"></div><div class="top"></div><div class="edge"></div><div id="lays"></div></div>
+
+  <section id="s1">
+    <h1>הילדים גדלים מהר.<br>התמונות שלהם מפוזרות בכל מקום.</h1>
+    <p class="lead" id="lead1"></p>
+    <div class="stage"></div>
+    <div class="controls">
+      <button class="btn" id="pick">בחירת תיקייה</button>
+      <span style="color:var(--mute)">או פשוט גררו אותה לכאן</span>
+      <button class="btn primary" id="go1" disabled>בואו נתחיל</button>
+    </div>
+    <div class="destline" id="dest1" hidden></div>
+    <div class="note" id="note1">התמונות המקוריות נשארות בדיוק כמו שהן, והכול קורה רק במחשב הזה.</div>
+  </section>
+
+  <section id="s2" hidden>
+    <h1 id="scanTitle"></h1>
+    <p class="lead" id="scanLead">&nbsp;</p>
+    <div class="stage tilt"><div id="ring"></div></div>
+    <div class="bar"><i id="scanBar"></i></div>
+    <div class="note" id="scanStats"></div>
+    <div class="controls"><button class="btn quiet" id="back2">עצירה</button><button class="btn primary" id="go2" disabled>בואו נכיר אותם</button></div>
+  </section>
+
+  <section id="s3" hidden>
+    <h1 id="whoTitle">מי זה?</h1>
+    <p class="lead" id="whoLead"></p>
+    <div class="stage tilt"><div id="fan"><div class="float" id="fanIn"></div></div></div>
+    <div class="controls">
+      <input type="text" id="whoName" placeholder="איך קוראים לו?" autocomplete="off" maxlength="40">
+      <button class="btn primary" id="whoSave">זה הוא</button>
+      <button class="btn" id="whoSkip">בלי אלבום</button>
+      <button class="btn quiet" id="whoBack">הקודם</button>
+      <button class="btn quiet" id="whoDone">סיימתי, השאר בלי אלבום</button>
+    </div>
+    <div class="note" id="whoChips"></div>
+  </section>
+
+  <section id="s4" hidden>
+    <h1 id="mergeTitle"></h1>
+    <p class="lead">הפנים האלה דומות, אבל לא היינו בטוחים. ילדים משתנים עם השנים.</p>
+    <div class="stage tilt"><div id="mergePair"><div class="float" id="mergeIn"></div></div></div>
+    <div class="controls">
+      <button class="btn primary" id="mergeYes">כן, זה הוא</button>
+      <button class="btn" id="mergeNo">לא, זה מישהו אחר</button>
+    </div>
+    <div class="note" id="mergeNote"></div>
+  </section>
+
+  <section id="s5" hidden>
+    <h1>האלבומים מוכנים להדבקה</h1>
+    <p class="lead">מבט אחרון לפני שמעתיקים. עוד לא נגענו בשום קובץ.</p>
+    <div class="sheet">
+      <table><thead><tr><th>אלבום</th><th>תמונות</th><th>סרטונים</th></tr></thead><tbody id="sumBody"></tbody></table>
+      <div class="space" id="spaceBox"></div>
+      <label class="check"><input type="checkbox" id="optRest" checked><span>לשמור גם את שאר התמונות<small>כל מה שאין בו ילד שסימנתם, בתיקייה אחת.</small></span></label>
+      <label class="check"><input type="checkbox" id="optDup" checked><span>להניח בצד כפולות ומטושטשות<small>שום דבר לא נמחק.</small></span></label>
+      <label class="check"><input type="checkbox" id="optSlim"><span>מצב חסכוני במקום<small>תמונה שמופיעה אצל כמה ילדים נשמרת פעם אחת בדיסק ונראית בכל האלבומים.</small></span></label>
+      <div class="destline" id="dest5"></div>
+    </div>
+    <div class="note err" id="err5"></div>
+    <div class="controls"><button class="btn quiet" id="back5">חזרה לשמות</button><button class="btn primary" id="go5">הדביקו את האלבומים</button></div>
+  </section>
+
+  <section id="s6" hidden>
+    <h1 id="doneTitle">מדביקים תמונות</h1>
+    <p class="lead" id="doneLead"></p>
+    <div class="bar" id="makeBarWrap" style="margin-top:18px"><i id="makeBar"></i></div>
+    <div id="finalShelf" class="tilt" hidden><div id="finalBooks"></div><div class="shelf"></div></div>
+    <div class="note" id="doneNote"></div>
+    <div class="controls" id="doneCtl" style="margin-top:8px"><button class="btn quiet" id="stop6">עצירה</button><button class="btn" id="again" hidden>לסדר תיקייה נוספת</button><button class="btn primary" id="openDir" hidden>לפתוח את התיקייה</button></div>
+  </section>
+</main>
+<div id="shelfWrap" hidden><div class="books" id="books"></div><div class="shelf"></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n||0).toLocaleString("he-IL");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const QUICK=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const STEPS=["התיקייה","סריקה","מי זה?","גם זה הוא?","מבט אחרון","האלבומים"];
+const CLOTH=["#3E5C8A","#A4553F","#4F7A5B","#7A5A8C","#B08A2E","#5B6472","#2F6F73","#8A4A63"];
+const TINT=["#C9DCF2","#F2D9C9","#D3EBD6","#E7D6F0","#F3E9BE","#D9DEE5"];
+const api=(p,b)=>fetch("api/"+p,b===undefined?{cache:"no-store"}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
+const pics=n=>n===1?"תמונה אחת":fmt(n)+" תמונות",vids=n=>n===1?"סרטון אחד":fmt(n)+" סרטונים";
+function size(b){const g=b/2**30;return g>=1?g.toFixed(g>=10?0:1)+" ג'יגה":Math.max(1,Math.round(b/2**20))+" מגה"}
+
+let S=null,step=1,G=[],names=[],i=0,M=[],m=0,accepted=[],lastThumb=0,ringK=0,lastDest="",busy=false,finished=false,buildAt=0,fresh=true;
+
+const print=(src,extra="",cls="")=>`<div class="print ${cls}" style="${extra}"><div class="ph">${src?`<img src="${src}" alt="">`:""}</div></div>`;
+function album(k,big){
+  const t=k.thumbs||[];
+  return `<div class="album ${big?"big":""}" style="--c:${k.c}" data-name="${esc(k.name)}" title="${esc(k.name)}">
+  <div class="back"></div><div class="pages"></div><div class="spine"></div><div class="topf"></div>
+  <div class="inner">${[0,1,2,3].map(x=>`<div>${t[x]!=null?`<img src="face/${t[x]}" alt="">`:""}</div>`).join("")}</div>
+  <div class="front"><div class="mini"><div>${t[0]!=null?`<img src="face/${t[0]}" alt="">`:""}</div></div><b>${esc(k.name)}</b><span>${fmt(k.photos)} תמונות</span></div></div>`}
+
+function show(n){
+  step=n;
+  for(let k=1;k<=6;k++)$("s"+k).hidden=k!==n;
+  $("where").textContent=STEPS[n-1];
+  $("dots").innerHTML=STEPS.map((_,k)=>`<b class="${k<n?"on":""}"></b>`).join("");
+  $("table").style.opacity=(n===1||n===3)?1:0;
+  $("shelfWrap").hidden=!(n>=3&&n<=5);
+}
+function scatter(srcs,neat){
+  $("lays").innerHTML=Array.from({length:14},(_,k)=>{
+    const x=Math.round(Math.sin(k*2.4)*290),y=Math.round(Math.cos(k*1.7)*150),r=Math.round(Math.sin(k*5.1)*40),s=srcs[k%srcs.length];
+    return `<div class="lay print" style="--x:${x}px;--y:${y}px;--r:${r}deg;--k:${k}"><div class="ph" style="${s[0]==="#"?"background:"+s:""}">${s[0]==="#"?"":`<img src="${s}" alt="">`}</div></div>`}).join("");
+  $("table").classList.toggle("neat",!!neat);
+}
+addEventListener("mousemove",e=>{
+  if(QUICK)return;
+  const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;
+  document.documentElement.style.setProperty("--ry",(x*10).toFixed(2)+"deg");
+  document.documentElement.style.setProperty("--rx",(-y*7).toFixed(2)+"deg");
+});
+const destHtml=()=>`התיקייה המסודרת תיווצר כאן: <bdi>${esc(S.dest||"")}</bdi> <button class="link" onclick="api('pick',{what:'dest'})">שינוי</button>`;
+
+// ---------- לולאת המצב
+async function tick(){
+  try{S=await api("state")}catch(e){return}
+  if(step===1)render1();
+  else if(step===2)render2();
+  else if(step===5){if(S.dest!==lastDest)showSummary()}
+  else if(step===6)render6();
+}
+setInterval(tick,500);
+
+// ---------- שלב 1
+function render1(){
+  if(fresh&&S.stage!=="start"){fresh=false;api("reset",{});return}      // הדף נטען מחדש באמצע עבודה: מתחילים נקי במקום להיתקע
+  fresh=false;
+  const src=S.source,info=src&&src.info,n=info?info.photos+info.videos:0;
+  $("table").classList.toggle("neat",!!src);
+  $("lead1").innerHTML=!src?"שפכו לנו על השולחן תיקייה מבולגנת אחת, ותקבלו בחזרה אלבום לכל ילד."
+    :!info?`<b>${esc(src.name)}</b> · סופרים מה יש בפנים...`
+    :n?`<b>${esc(src.name)}</b> · ${pics(info.photos)}, ${vids(info.videos)}. יפה, יש עם מה לעבוד.`
+    :`<b>${esc(src.name)}</b> · לא מצאנו כאן תמונות או סרטונים. נסו תיקייה אחרת.`;
+  $("pick").textContent=src?"תיקייה אחרת":"בחירת תיקייה";
+  $("go1").disabled=!n;
+  $("dest1").hidden=!src;if(src)$("dest1").innerHTML=destHtml();
+  $("note1").className="note"+(S.error?" err":"");
+  $("note1").textContent=S.error||"התמונות המקוריות נשארות בדיוק כמו שהן, והכול קורה רק במחשב הזה.";
+}
+$("pick").onclick=()=>api("pick",{what:"source"});
+$("go1").onclick=async()=>{
+  G=[];names=[];accepted=[];finished=false;ringK=0;lastThumb=S.scan.thumb_v;
+  $("ring").innerHTML=Array.from({length:10},(_,k)=>print("",`--a:${k*36}deg`)).join("");
+  $("scanTitle").textContent="מדפדפים בזיכרונות שלכם";$("scanLead").innerHTML="&nbsp;";$("scanBar").style.width="0";$("scanStats").textContent="";
+  $("go2").disabled=true;$("go2").hidden=false;$("back2").textContent="עצירה";
+  await api("scan",{});S.stage="scanning";show(2);
+};
+
+// ---------- שלב 2
+function render2(){
+  if(finished)return;
+  if(S.stage==="start"){show(1);return}
+  const sc=S.scan,c=sc.counts||{};
+  $("scanBar").style.width=sc.pct+"%";
+  $("scanLead").textContent=sc.msg||"";
+  if(c.photos!=null)$("scanStats").textContent=`תמונות: ${fmt(c.photos)} · סרטונים: ${fmt(c.videos)} · פנים: ${fmt(c.faces)}`;
+  if(sc.thumb_v!==lastThumb){lastThumb=sc.thumb_v;
+    const ph=$("ring").children[ringK++%10].firstElementChild;ph.innerHTML=`<img src="thumb?v=${lastThumb}" alt="">`}
+  if(S.stage==="naming")finishScan();
+}
+async function finishScan(){
+  finished=true;G=await api("groups");
+  $("scanBar").style.width="100%";$("back2").textContent="תיקייה אחרת";
+  if(!G.length){
+    $("scanTitle").textContent="לא מצאנו פנים שחוזרות";
+    $("scanLead").textContent="כדי לפתוח אלבום, ילד צריך להופיע בשלוש תמונות לפחות.";$("go2").hidden=true;return}
+  $("scanTitle").textContent=G.length===1?"פגשנו פרצוף אחד שחוזר":`פגשנו ${G.length} פרצופים שחוזרים`;
+  $("scanLead").textContent="עכשיו רק צריך שתספרו לנו מי זה מי.";
+  $("go2").disabled=false;$("go2").focus();
+}
+$("back2").onclick=async()=>{await api(finished?"reset":"stop",{});finished=false;if(S)S.stage="start";show(1)};
+$("go2").onclick=()=>{i=0;renderShelf();showWho()};
+
+// ---------- שלב 3
+const namesObj=()=>Object.fromEntries(G.map((g,k)=>[g.id,names[k]||""]).filter(e=>e[1]));
+function kids(){
+  const map=new Map();
+  G.forEach((g,k)=>{const n=names[k];if(!n)return;
+    const o=map.get(n)||{name:n,c:CLOTH[map.size%CLOTH.length],photos:0,videos:0,thumbs:[]};
+    o.photos+=g.photos;o.videos+=g.videos;o.thumbs.push(...g.thumbs);map.set(n,o)});
+  return [...map.values()];
+}
+function renderShelf(dropName){
+  const ks=kids();
+  $("books").innerHTML=ks.length?ks.map(k=>album(k)).join(""):`<span class="empty">כאן יעמדו האלבומים. עוד רגע הראשון.</span>`;
+  if(dropName){const el=[...$("books").children].find(e=>e.dataset.name===dropName);if(el)el.classList.add("drop")}
+}
+function showWho(){
+  if(i>=G.length)return startMaybes();
+  show(3);const g=G[i];
+  scatter(g.thumbs.map(t=>"face/"+t),false);
+  $("whoTitle").textContent=i===0?"נתחיל ממי שמופיע הכי הרבה. מי זה?":"ומי זה?";
+  $("whoLead").textContent=`מצאנו אותו: ${pics(g.photos)}`+(g.videos?`, ${vids(g.videos)}`:"")+`. התמונה הכי ישנה: ${g.oldest}.`;
+  const pos=[0,-1,1,-2,2];
+  $("fanIn").innerHTML=g.thumbs.map((t,k)=>{const p=pos[k];return print("face/"+t,`--fx:${-p*92}px;--fz:${(2-Math.abs(p))*22}px;--fr:${-p*7}deg;--fy:${p*10}deg`)}).join("");
+  const remembered=names[i]==null&&g.known;
+  $("whoName").value=names[i]!=null?names[i]:(g.known||"");
+  const guess=g.guess!=null&&names[g.guess]?names[g.guess]:"";
+  const used=[...new Set(names.filter((n,k)=>n&&k!==i))].sort((a,b)=>(b===guess)-(a===guess));
+  $("whoChips").innerHTML=(remembered?"זכרנו אותו מהפעם הקודמת. ":"")+(guess?`נראה לנו דומה ל${esc(guess)}. `:"")+
+    (used.length?"כבר הכרנו אותו? "+used.map(n=>`<button class="chip">${esc(n)}</button>`).join(""):(remembered?"":`פרצוף ${i+1} מתוך ${G.length}`));
+  $("whoChips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{$("whoName").value=b.textContent;saveWho()});
+  $("whoBack").disabled=i===0;
+  $("whoDone").hidden=!kids().length||i>=G.length-1;
+  $("whoName").focus();$("whoName").select();
+}
+function leave(frames,then){
+  if(busy)return;busy=true;
+  const a=$("fan").animate(frames,{duration:QUICK?1:520,easing:"cubic-bezier(.5,0,.9,.5)"});
+  a.onfinish=()=>{busy=false;then()};
+}
+function saveWho(){
+  const v=$("whoName").value.replace(/\s+/g," ").trim();
+  if(!v){$("whoName").focus();$("whoName").placeholder="כתבו שם, או 'בלי אלבום'";return}
+  if(busy)return;
+  const isNew=!names.some((n,k)=>n===v&&k!==i);
+  names[i]=v;$("table").classList.add("neat");
+  leave([{transform:"translate3d(0,0,0) scale(1)",opacity:1},{transform:"translate3d(0,330px,-200px) rotateX(80deg) scale(.2)",opacity:0}],
+    ()=>{renderShelf(isNew?v:null);i++;showWho()});
+}
+$("whoSave").onclick=saveWho;
+$("whoName").onkeydown=e=>{if(e.key==="Enter")saveWho()};
+$("whoSkip").onclick=()=>{if(busy)return;names[i]="";
+  leave([{transform:"translate3d(0,0,0) rotateZ(0)",opacity:1},{transform:"translate3d(-640px,40px,0) rotateZ(-35deg)",opacity:0}],()=>{renderShelf();i++;showWho()})};
+$("whoBack").onclick=()=>{if(busy||i===0)return;i--;showWho()};
+$("whoDone").onclick=()=>{if(busy)return;for(let k=i;k<G.length;k++)names[k]="";i=G.length;renderShelf();showWho()};
+
+// ---------- שלב 4
+async function startMaybes(){
+  accepted=[];m=0;
+  if(!kids().length){i=0;names=[];renderShelf();show(3);showWho();
+    $("whoChips").innerHTML=`<span class="err">צריך לתת שם לילד אחד לפחות.</span>`;return}
+  try{M=await api("maybes",{names:namesObj()})}catch(e){M=[]}
+  if(!Array.isArray(M))M=[];
+  showMaybe();
+}
+function showMaybe(){
+  if(m>=M.length)return showSummary();
+  show(4);const x=M[m];
+  $("mergeTitle").textContent=`רגע, גם זה ${x.name}?`;
+  const n=x.faces.length;
+  $("mergeIn").innerHTML=x.faces.slice(0,6).map((t,k)=>{const p=k-(Math.min(n,6)-1)/2;
+    return `<div class="print" style="position:absolute;width:118px;margin:-74px -59px;transform:translateX(${-p*100}px) rotateZ(${-p*4}deg) rotateY(${p*8}deg);box-shadow:0 14px 22px #0003"><div class="ph"><img src="face/${t}" alt=""></div></div>`}).join("");
+  $("mergeNote").textContent=`${fmt(x.files)} קבצים יצטרפו לאלבום של ${x.name} אם תאשרו.`;
+}
+$("mergeYes").onclick=()=>{accepted.push(M[m].name);m++;showMaybe()};
+$("mergeNo").onclick=()=>{m++;showMaybe()};
+
+// ---------- שלב 5
+const opts=()=>({rest:$("optRest").checked,aside:$("optDup").checked,slim:$("optSlim").checked});
+async function showSummary(){
+  show(5);renderShelf();lastDest=S?S.dest:"";
+  $("dest5").innerHTML=destHtml();
+  $("err5").textContent=S&&S.error||"";
+  let pl;try{pl=await api("plan",{names:namesObj(),accepted,opts:opts()})}catch(e){return}
+  if(pl.error){$("err5").textContent=pl.error;return}
+  const ks=kids();
+  let rows=pl.kids.map(r=>{const k=ks.find(x=>x.name===r.name);
+    return `<tr><td><span class="dot" style="background:${k?k.c:"#999"}"></span><b>${esc(r.name)}</b></td><td>${fmt(r.photos)}</td><td>${fmt(r.videos)}</td></tr>`}).join("");
+  if(pl.rest)rows+=`<tr class="sub"><td>שאר התמונות</td><td>${fmt(pl.rest.photos)}</td><td>${fmt(pl.rest.videos)}</td></tr>`;
+  if(pl.aside)rows+=`<tr class="sub"><td>בצד: ${fmt(pl.dups)} כפולות, ${fmt(pl.blurry)} מטושטשות</td><td>${fmt(pl.aside.photos)}</td><td>${fmt(pl.aside.videos)}</td></tr>`;
+  $("sumBody").innerHTML=rows;
+  const box=$("spaceBox"),over=pl.free&&pl.bytes>pl.free,tight=pl.free&&pl.bytes>pl.free*.8;
+  box.className="space"+(over?" bad":tight?" warn":"");
+  box.innerHTML=`<b>כל זה יתפוס בערך ${size(pl.bytes)}</b>`+(pl.free?`, ופנויים לכם ${size(pl.free)}.`:".")+
+    (pl.shared&&!opts().slim?` קבצים שמשותפים לכמה ילדים ומועתקים לכל אחד: ${fmt(pl.shared)}.`:"")+
+    (over?" אין מספיק מקום. נסו מצב חסכוני או מקום אחר.":tight?" זה קרוב לגבול.":"");
+  $("go5").disabled=!pl.kids.length||over;
+}
+["optSlim","optRest","optDup"].forEach(id=>$(id).onchange=showSummary);
+$("back5").onclick=()=>{i=0;showWho()};
+$("go5").onclick=async()=>{
+  $("go5").disabled=true;
+  $("doneTitle").textContent="מדביקים תמונות";$("doneLead").textContent="";$("makeBar").style.width="0";
+  $("makeBarWrap").hidden=false;$("finalShelf").hidden=true;$("doneNote").textContent="";
+  $("stop6").hidden=false;$("again").hidden=true;$("openDir").hidden=true;
+  buildAt=Date.now();await api("build",{names:namesObj(),accepted,opts:opts()});S.stage="building";finished=false;show(6);
+};
+
+// ---------- שלב 6
+function render6(){
+  if(finished)return;
+  if(S.stage==="building"){$("makeBar").style.width=S.build.pct+"%";
+    if(S.build.msg)$("doneLead").textContent=`מדביקים: ${S.build.msg}...`}
+  else if(S.stage==="naming"&&Date.now()-buildAt>2000){showSummary()}      // לא לפי תשובה ישנה שהגיעה מיד אחרי הלחיצה
+  else if(S.stage==="done"&&S.result)done(S.result);
+}
+function done(res){
+  finished=true;
+  const ks=kids(),n=res.kids.length;
+  $("doneTitle").textContent=res.stopped?"עצרנו באמצע":n===1?"האלבום מחכה לכם":"האלבומים מחכים לכם";
+  $("doneLead").textContent=`${fmt(res.copied)} קבצים מצאו בית. התמונות המקוריות נשארו בדיוק במקומן.`;
+  $("makeBarWrap").hidden=true;$("finalShelf").hidden=false;$("stop6").hidden=true;$("again").hidden=false;$("openDir").hidden=false;
+  $("finalBooks").innerHTML="";
+  res.kids.forEach((r,x)=>setTimeout(()=>{const k=ks.find(y=>y.name===r.name);
+    $("finalBooks").insertAdjacentHTML("beforeend",album({name:r.name,c:k?k.c:CLOTH[x%CLOTH.length],photos:r.photos,thumbs:r.thumbs},true));
+    $("finalBooks").lastElementChild.classList.add("drop")},QUICK?0:x*260));
+  $("doneNote").className="note"+(res.errors.length?" err":"");
+  $("doneNote").textContent=res.errors.length?`${fmt(res.errors.length)} קבצים לא הועתקו. הפרטים בקובץ "סיכום" שבתיקייה.`:"העבירו את העכבר על אלבום כדי לפתוח אותו.";
+}
+$("stop6").onclick=()=>api("stop",{});
+$("again").onclick=async()=>{await api("reset",{});location.reload()};
+$("openDir").onclick=()=>api("open",{});
+
+scatter(TINT,false);show(1);tick();
+</script>
+</body>
+</html>
