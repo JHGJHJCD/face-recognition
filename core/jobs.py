@@ -353,6 +353,27 @@ class VideoScanWorker(QThread):
         self.finished_scan.emit(res)
 
 
+class AlbumWorker(QThread):
+    """אלבומים (v2.2): תיקיית תמונות לכל אדם מתוך סרטון/תמונות/תיקייה/ZIP. הלוגיקה ב-core/albums.py."""
+    progress = pyqtSignal(int, object, str)      # אחוזים, פריים לתצוגה מקדימה (או None), הודעת שלב
+    finished_scan = pyqtSignal(object)           # תוצאת build_albums | {"error": ...}
+
+    def __init__(self, engine, db, settings, sources, dest, per_person_max, make_zip):
+        super().__init__()
+        self.engine, self.db, self.st = engine, db, settings
+        self.sources, self.dest, self.per_person_max, self.make_zip = sources, dest, per_person_max, make_zip
+        self.stop_flag = False
+
+    def run(self):
+        from .albums import build_albums
+        try:
+            res = build_albums(self.engine, self.db, self.st, self.sources, self.dest, self.progress.emit,
+                               lambda: self.stop_flag, self.per_person_max, self.make_zip)
+        except Exception as e:
+            res = {"error": f"שגיאה ביצירת האלבומים: {e}"}
+        self.finished_scan.emit(res)
+
+
 class YouTubeWorker(QThread):
     """קישור יוטיוב, שלושה מסלולים במקביל/בגיבוי:
     1. player — נגן יוטיוב בתוך חלון של התוכנה (webui/ytplayer.py) מזרים לנו פריימים דרך תור (frames), בלי הורדה. זה עובד גם בנטפרי.

@@ -27,7 +27,7 @@ from PyQt6.QtWidgets import QApplication, QFileDialog
 
 from core import ai, reports, updater
 from core.db import DEFAULTS, Database, Settings, cluster_embeddings
-from core.jobs import PhotoScanWorker, VideoScanWorker, YouTubeWorker, enroll_from_image
+from core.jobs import AlbumWorker, PhotoScanWorker, VideoScanWorker, YouTubeWorker, enroll_from_image
 from core.live import ENROLL_SAMPLES, LiveWorker
 from core.utils import mark, BASE_DIR, DATA_DIR, IMAGE_EXT, MODELS_DIR, UNKNOWN_DIR, VIDEO_EXT, crop_square, fmt_time, imread, jpg_bytes
 from version import APP_VERSION as _REAL_VERSION
@@ -89,7 +89,7 @@ class Backend(QObject):
         self.load_error = ""
         self.lock = threading.RLock()
         self.events, self.ev_id = deque(maxlen=80), 0
-        self.rev = {"people": 0, "unknown": 0, "photos": 0, "attendance": 0, "video": 0}
+        self.rev = {"people": 0, "unknown": 0, "photos": 0, "attendance": 0, "video": 0, "albums": 0}
         self.frame_cond = threading.Condition()
         self.frame, self.frame_id, self.labels, self.fps = None, 0, [], 0.0
         self.live = self.photo_worker = self.video_worker = None
@@ -97,6 +97,8 @@ class Backend(QObject):
         self.photo = {"running": False, "i": 0, "n": 0, "file": "", "result": None}
         self.video = {"running": False, "pct": 0, "file": "", "status": "", "preview": 0, "phase": "", "notes": []}
         self.video_result, self.video_preview = None, None
+        self.album_worker, self.album_preview = None, None
+        self.albums = {"running": False, "pct": 0, "phase": "", "preview": 0, "result": None, "error": ""}
         self.clusters = []
         self.ai_note = {"ts": "", "text": "", "error": ""}
         self.camera_error = ""
@@ -469,6 +471,78 @@ class Backend(QObject):
         if known and os.path.exists(path):      # פותחים רק קבצים שהתוכנה עצמה סרקה
             os.startfile(path)
 
+    # ---------- אלבומים (v2.2) ----------
+    def albums_start(self, source, make_zip, per_person):
+        """source: "files" (סרטון/תמונות/ZIP) או "folder". בוחרים מקור, ואז יעד; התוצאה: תיקייה לכל אדם ב-<יעד>\\אלבומים <זמן>."""
+        self.need_engine()
+        if self.album_worker:
+            return {"running": True}
+        start = os.path.expanduser("~\\Pictures")
+        if source == "folder":
+            folder = self.in_main(lambda: QFileDialog.getExistingDirectory(self.window, "בחר תיקייה עם תמונות או סרטונים", start))
+            sources = [folder] if folder else []
+        else:
+            ext = " ".join("*" + e for e in sorted(IMAGE_EXT | VIDEO_EXT)) + " *.zip"
+            sources = self.in_main(lambda: QFileDialog.getOpenFileNames(self.window, "בחר סרטון, תמונות או קובץ ZIP", start, f"סרטונים, תמונות ו-ZIP ({ext})")[0])
+        if not sources:
+            return {"cancelled": True}
+        dest = self.in_main(lambda: QFileDialog.getExistingDirectory(self.window, "איפה לשמור את האלבומים?", os.path.dirname(sources[0]) if os.path.isfile(sources[0]) else sources[0]))
+        if not dest:
+            return {"cancelled": True}
+        per = max(1, min(500, int(per_person or self.settings["album_max"])))
+        self.settings["album_max"] = per
+        self.settings.save()
+        self.in_main(lambda: self._albums_launch(sources, dest, per, bool(make_zip)))
+        return {"started": True}
+
+    def _albums_launch(self, sources, dest, per, make_zip):
+        w = AlbumWorker(self.engine, self.db, self.settings, sources, dest, per, make_zip)
+        w.progress.connect(self._albums_progress)
+        w.finished_scan.connect(self._albums_done)
+        self.albums.update(running=True, pct=0, phase="מתחיל…", result=None, error="")
+        self.album_worker = w
+        w.start()
+        self.bump("albums")
+
+    def albums_stop(self):
+        if self.album_worker:
+            self.album_worker.stop_flag = True
+            self.albums["phase"] = "עוצר… (שומר את מה שנאסף עד עכשיו)"
+
+    def _albums_progress(self, pct, frame, msg):
+        self.albums["pct"] = pct
+        if msg and not self.albums["phase"].startswith("עוצר"):
+            self.albums["phase"] = msg
+        if frame is not None:
+            if max(frame.shape[:2]) > 960:
+                s = 960 / max(frame.shape[:2])
+                frame = cv2.resize(frame, None, fx=s, fy=s)
+            self.album_preview = jpg_bytes(frame, 75)
+            self.albums["preview"] += 1
+
+    def _albums_done(self, res):
+        self.album_worker = None
+        self.albums.update(running=False, phase="", pct=100 if "error" not in res else 0)
+        if "error" in res:
+            self.albums["error"] = res["error"]
+        else:
+            self.albums["result"] = res
+            if res.get("dest"):
+                try:
+                    os.startfile(res["dest"])
+                except OSError:
+                    pass
+        self.bump("albums")
+
+    def albums_open(self, what):
+        res = self.albums.get("result") or {}
+        target = res.get("zip") if what == "zip" else res.get("dest")
+        if target and os.path.exists(target):
+            if what == "zip":
+                os.startfile(os.path.dirname(target))
+            else:
+                os.startfile(target)
+
     # ---------- וידאו ----------
     def video_scan(self):
         self.need_engine()
@@ -688,7 +762,7 @@ class Backend(QObject):
 
     def restore(self):
         db = self.need_db()
-        if self.live or self.photo_worker or self.video_worker:
+        if self.live or self.photo_worker or self.video_worker or self.album_worker:
             raise ApiError("עצור קודם את המצלמה והסריקות")
         path = self.in_main(lambda: QFileDialog.getOpenFileName(self.window, "בחר קובץ גיבוי", os.path.expanduser("~\\Documents"), "ZIP (*.zip)")[0])
         if not path:
@@ -753,7 +827,7 @@ class Backend(QObject):
     def shutdown(self):
         self._camera_off()
         self._close_player()
-        for w in (self.photo_worker, self.video_worker):
+        for w in (self.photo_worker, self.video_worker, self.album_worker):
             if w:
                 w.stop_flag = True
                 w.wait(5000)
@@ -777,6 +851,8 @@ class Backend(QObject):
             return people[i]["thumb"] if 0 <= i < len(people) else None
         if kind == "videopreview":
             return self.video_preview
+        if kind == "albumpreview":
+            return self.album_preview
         if kind == "vidf":
             i = int(parts[1])
             fem = self.video_result.get("females", []) if self.video_result else []
@@ -892,7 +968,7 @@ def make_handler(be, token):
                     evs = [e for e in be.events if e["id"] > since]
                     rev = dict(be.rev)
                 return {"camera": be.live is not None, "camera_error": be.camera_error, "events": evs, "rev": rev,
-                        "enroll": be.enroll, "photo": be.photo, "video": be.video, "ai": be.ai_note,
+                        "enroll": be.enroll, "photo": be.photo, "video": be.video, "albums": be.albums, "ai": be.ai_note,
                         "ai_on": bool(be.settings["ai_enabled"] and be.ai.available), "update": be.update,
                         "engine": be.engine is not None, "load_error": be.load_error}
             if name == "people":
@@ -988,6 +1064,12 @@ def make_handler(be, token):
                 rows += [(("ילדה קטנה" if f["small"] else f["kind"]), f"גיל ~{f['age']}" if f["age"] is not None else "", "",
                           f"{f['start']}–{f['end']}", f"{f['source']}: {f['ai']}".strip(": ")) for f in be.video_females()]
                 return be.export(["סוג", "שם / גיל", "זמן מסך", "טווחי זמן", "הערה"], rows, "בדיקת סרטון.xlsx")
+            if name == "albums/start":
+                return be.albums_start(str(b.get("source", "files")), b.get("zip", True), b.get("per"))
+            if name == "albums/stop":
+                return be.albums_stop()
+            if name == "albums/open":
+                return be.albums_open(str(b.get("what", "dir")))
             if name == "attendance/export":
                 t0, t1 = reports.day_range(b["from"], b["to"])
                 view = int(b.get("view", 0))
@@ -1028,7 +1110,7 @@ def make_handler(be, token):
                 kind = str(b.get("kind"))
                 if kind not in ("attendance", "photos", "ai_notes", "unknown", "all"):
                     raise ApiError("סוג לא מוכר")
-                if kind == "all" and (be.live or be.photo_worker or be.video_worker):
+                if kind == "all" and (be.live or be.photo_worker or be.video_worker or be.album_worker):
                     raise ApiError("עצור קודם את המצלמה והסריקות")
                 if kind == "attendance" and b.get("from"):
                     db.clear(kind, *reports.day_range(b["from"], b["to"]))

@@ -9,6 +9,7 @@ const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getT
 const daysAgo = n => { const d = new Date(Date.now() - n * 864e5); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 
 const ICON = {
+  albums: '<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M7 21h12a2 2 0 0 0 2-2V7"/><circle cx="8" cy="8" r="1.5"/><path d="M17 12l-3.5-3.5L3 17"/>',
   live: '<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="3"/>',
   people: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   photos: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
@@ -37,6 +38,7 @@ const PAGES = [
   ["people", "אנשים", "האנשים שהתוכנה מכירה, והלא-מוכרים שנקלטו"],
   ["photos", "מיון תמונות", "סריקת תיקיות תמונות ומציאת כל התמונות של כל אדם"],
   ["video", "בדיקת סרטון", "מי מופיע, ואיפה יש נשים או ילדות, מקובץ או מקישור יוטיוב"],
+  ["albums", "אלבומים", "מעלים סרטון או תמונות, ומקבלים תיקיית תמונות לכל אדם שמופיע"],
   ["attendance", "יומן נוכחות", "הגעות, עזיבות, איחורים ונעדרים", "מעקב"],
   ["assistant", "עוזר AI", "שאל בעברית חופשית על כל מה שהתוכנה רואה ורושמת"],
   ["data", "נתונים ועדכונים", "גיבוי, שחזור, ניקוי, ייצוא ועדכון התוכנה", "מערכת"],
@@ -399,6 +401,50 @@ async function loadVideo() {
   }).join("") || `<tr><td colspan="6" class="muted">${r.people.length ? "לא נמצאו נשים או ילדות" : ""}</td></tr>`;
 }
 
+// ====================================================================== אלבומים (v2.2)
+RENDER.albums = () => {
+  $("#page").innerHTML = `<div class="split" style="grid-template-columns:1fr 400px">
+    <div class="card" style="gap:12px">
+      <h3 style="margin:0">תיקיית תמונות לכל אדם</h3>
+      <p class="muted">מעלים סרטון, תמונות, תיקייה או קובץ ZIP. התוכנה מזהה את כל מי שמופיע (מוכרים בשמם, השאר "לא מוכר 1, 2…") ויוצרת תיקייה של תמונות לכל אדם. הכול נעשה במחשב שלך, שום תמונה לא נשלחת החוצה.</p>
+      <div class="row"><button class="btn primary" id="al-files">${icon("upload")}בחר סרטון / תמונות / ZIP</button><button class="btn" id="al-folder">${icon("folder")}בחר תיקייה</button><button class="btn danger" id="al-stop" hidden>${icon("stop")}עצור</button></div>
+      <div class="opt"><div><b>גם קובץ ZIP</b><small>קובץ אחד שקל לשלוח, לצד התיקייה</small></div><label class="switch"><input type="checkbox" id="al-zip" checked><i></i></label></div>
+      <label class="field" style="max-width:300px">מקסימום תמונות לכל אדם מסרטון<input type="number" id="al-per" min="1" max="500" value="${+S.boot.settings.album_max || 30}"></label>
+      <div id="al-progress" hidden><div class="bar"><i id="al-bar"></i></div><small class="muted" id="al-phase"></small></div>
+      <p class="muted" id="al-status"></p>
+      <div id="al-result"></div></div>
+    <div class="card"><h3>תצוגה מקדימה</h3><div class="stage" style="flex:1"><img id="al-prev" style="max-width:100%;max-height:100%" hidden></div></div></div>`;
+  const start = source => { const per = +$("#al-per").value || 30; S.boot.settings.album_max = per; return act("albums/start", { source, zip: $("#al-zip").checked, per }); };
+  $("#al-files").onclick = () => start("files");
+  $("#al-folder").onclick = () => start("folder");
+  $("#al-stop").onclick = e => { e.currentTarget.disabled = true; act("albums/stop"); };
+  S.alJson = ""; S.alPrev = null; albumsSync();
+};
+function albumsSync() {
+  if (S.page !== "albums" || !S.poll) return;
+  const a = S.poll.albums;
+  $("#al-files").disabled = $("#al-folder").disabled = a.running;
+  $("#al-stop").hidden = !a.running; if (a.running && !a.phase.startsWith("עוצר")) $("#al-stop").disabled = false;
+  $("#al-progress").hidden = !a.running; $("#al-bar").style.width = a.pct + "%"; $("#al-phase").textContent = a.phase || "";
+  $("#al-status").textContent = a.running ? "" : (a.error || (a.result ? "" : "בחר קובץ כדי להתחיל."));
+  if (a.preview && a.preview !== S.alPrev) { S.alPrev = a.preview; const im = $("#al-prev"); im.hidden = false; im.src = "img/albumpreview?n=" + a.preview; }
+  const j = a.running ? "" : JSON.stringify(a.result);
+  if (j === S.alJson) return;
+  S.alJson = j;
+  const r = a.result, box = $("#al-result");
+  if (!r) { box.innerHTML = ""; return; }
+  const note = (arr, cls = "muted") => arr.map(n => `<p class="${cls}" style="font-size:13px">${esc(n)}</p>`).join("");
+  box.innerHTML = r.people.length
+    ? `<h3 style="margin:0 0 6px">${r.stopped ? "נעצר באמצע. נשמר מה שנאסף" : "האלבומים מוכנים"}</h3>
+       <p class="muted" style="margin-bottom:8px">${r.images} תמונות · ${r.videos} סרטונים · ${r.people.length} אנשים</p>
+       <div class="list">${r.people.map(p => `<div class="li"><div><b>${esc(p.name)}</b>${p.known ? "" : ' <span class="tag">לא מוכר</span>'}<small>${p.count} תמונות</small></div></div>`).join("")}</div>
+       <div class="row" style="margin-top:12px"><button class="btn primary" id="al-open">${icon("folder")}פתח את התיקייה</button>${r.zip ? `<button class="btn" id="al-zipopen">${icon("download")}הצג את קובץ ה-ZIP</button>` : ""}</div>`
+    : `<h3 style="margin:0 0 6px">לא נמצאו אנשים לשמור</h3><p class="muted">${r.single ? `נמצאו ${r.single} פנים שהופיעו פעם אחת בלבד. כדי לא לשמור סתם, אדם לא-מוכר נשמר רק אם הופיע לפחות פעמיים.` : "לא זוהו פנים ברורות בקבצים שנבחרו."}</p>`;
+  box.innerHTML += (r.people.length && r.single ? `<p class="muted" style="font-size:13px;margin-top:8px">${r.single} פנים שהופיעו פעם אחת בלבד לא נשמרו.</p>` : "") + note(r.skipped || [], "muted") + note(r.notes || [], "muted");
+  $("#al-open") && ($("#al-open").onclick = () => act("albums/open", { what: "dir" }));
+  $("#al-zipopen") && ($("#al-zipopen").onclick = () => act("albums/open", { what: "zip" }));
+}
+
 // ====================================================================== נוכחות
 RENDER.attendance = async () => {
   const a = S.att;
@@ -584,10 +630,13 @@ async function pollLoop() {
       const ch = k => prev[k] !== undefined && prev[k] !== p.rev[k];
       if ($(".overlay")) { await sleep(700); continue; }   // חלון פתוח (הקלדת שם) — לא כותבים מחדש את המסך מאחוריו; S.rev נשאר ישן כדי שהשינוי ייטען כשייסגר
       S.rev = p.rev;
+      if (S.alWas && !p.albums.running && S.page !== "albums") toast(p.albums.error || "האלבומים מוכנים", p.albums.error ? "bad" : "ok");
+      S.alWas = p.albums.running;
       if (S.page === "live") liveSync();
       if (S.page === "people") { if (ch("people")) loadPeople(); if (ch("unknown")) loadUnknown(); }
       if (S.page === "photos") { photosSync(); if (ch("photos") || ch("people")) loadPhotos(); }
       if (S.page === "video") { videoSync(); if (ch("video")) loadVideo(); }
+      if (S.page === "albums") albumsSync();
       if (S.page === "attendance" && ch("attendance")) loadAttendance();
       if (S.page === "data" && JSON.stringify(p.update) !== S.updJson) { S.updJson = JSON.stringify(p.update); drawUpdate(); }
       const b = $("#chip-upd"); if (b) { b.hidden = !p.update?.available; if (p.update?.available) b.textContent = `גרסה ${p.update.available.version} זמינה`; }
